@@ -53,6 +53,7 @@ export default function InvoiceDetailScreen() {
         total: data.total,
         currency: { symbol: data.currency_code === 'NGN' ? '₦' : '$', code: data.currency_code },
         date: new Date(data.created_at).toLocaleDateString(),
+        status: data.status,
       });
       setHtml(htmlContent);
     } catch (error) {
@@ -75,6 +76,7 @@ export default function InvoiceDetailScreen() {
         total: invoice.total,
         currency: { symbol: invoice.currency_code === 'NGN' ? '₦' : '$', code: invoice.currency_code },
         date: new Date(invoice.created_at).toLocaleDateString(),
+        status: invoice.status,
       });
       if (uri) await shareInvoice(uri);
     } catch (error) {
@@ -89,7 +91,22 @@ export default function InvoiceDetailScreen() {
     setActionLoading(true);
     try {
       await updateInvoiceStatus(invoice.id, 'paid');
-      setInvoice({ ...invoice, status: 'paid' });
+      const updatedInvoice: Invoice = { ...invoice, status: 'paid' };
+      setInvoice(updatedInvoice);
+      
+      // Refresh HTML preview with the stamp
+      const htmlContent = await generateInvoiceHTML({
+        trackingId: updatedInvoice.tracking_id,
+        clientName: updatedInvoice.client_name,
+        paymentLink: updatedInvoice.payment_link,
+        items: updatedInvoice.items,
+        total: updatedInvoice.total,
+        currency: { symbol: updatedInvoice.currency_code === 'NGN' ? '₦' : '$', code: updatedInvoice.currency_code },
+        date: new Date(updatedInvoice.created_at).toLocaleDateString(),
+        status: updatedInvoice.status,
+      });
+      setHtml(htmlContent);
+      
       Alert.alert('Success', 'Invoice marked as paid');
     } catch (error: any) {
       Alert.alert('Error', error.message || 'Failed to update status');

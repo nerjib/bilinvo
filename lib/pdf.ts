@@ -14,6 +14,7 @@ export interface InvoiceData {
   total: number;
   currency: Currency;
   date: string;
+  status?: 'pending' | 'paid' | 'overdue';
 }
 
 import { getProfile } from './api';
@@ -29,7 +30,7 @@ export const generateInvoiceHTML = async (data: InvoiceData) => {
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
         <style>
-          body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 40px; color: #333; }
+          body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 40px; color: #333; position: relative; }
           .header { display: flex; justify-content: space-between; border-bottom: 2px solid ${brandColor}; padding-bottom: 20px; margin-bottom: 40px; align-items: center; }
           .logo-container { display: flex; align-items: center; }
           .logo-img { width: 50px; height: 50px; border-radius: 8px; margin-right: 15px; }
@@ -48,9 +49,28 @@ export const generateInvoiceHTML = async (data: InvoiceData) => {
           .payment-title { font-size: 14px; font-weight: bold; color: ${brandColor}; margin-bottom: 10px; }
           .payment-link { color: ${brandColor}; text-decoration: none; word-break: break-all; font-size: 13px; }
           .footer { margin-top: 60px; font-size: 12px; color: #AAA; text-align: center; }
+          
+          .paid-stamp {
+            position: absolute;
+            top: 150px;
+            right: 50px;
+            border: 8px solid #4CAF50;
+            color: #4CAF50;
+            font-size: 40px;
+            font-weight: bold;
+            text-transform: uppercase;
+            padding: 10px 20px;
+            border-radius: 10px;
+            transform: rotate(-15deg);
+            opacity: 0.2;
+            z-index: 100;
+            user-select: none;
+            pointer-events: none;
+          }
         </style>
       </head>
       <body>
+        ${data.status === 'paid' ? '<div class="paid-stamp">PAID</div>' : ''}
         <div class="header">
           <div class="logo-container">
             ${logoUrl ? `<img src="${logoUrl}" class="logo-img" />` : ''}
@@ -96,8 +116,13 @@ export const generateInvoiceHTML = async (data: InvoiceData) => {
         ${data.paymentLink ? `
           <div class="payment-section">
             <div class="payment-title">Payment Information</div>
-            <div style="margin-bottom: 8px; font-size: 13px;">To pay this invoice, please use the link below:</div>
-            <a href="${data.paymentLink}" class="payment-link">${data.paymentLink}</a>
+            ${data.status === 'paid' 
+              ? `<div style="font-size: 13px; color: #4CAF50; font-weight: bold;">Payment for this invoice has been received. Thank you!</div>`
+              : `
+                <div style="margin-bottom: 8px; font-size: 13px;">To pay this invoice, please use the link below:</div>
+                <a href="${data.paymentLink}" class="payment-link">${data.paymentLink}</a>
+              `
+            }
           </div>
         ` : ''}
 
